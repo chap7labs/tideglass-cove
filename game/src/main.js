@@ -19,7 +19,7 @@ export function mountTideglassGame() {
       catchesCount: 6, discoveredCount: 14, dayWorth: 248, bankroll: 248,
       rodId: 'shoal_seeker', lureId: 'amber_wakebait',
     });
-    const fightCfg = { speciesId: 'dusk_amberjack', state: 'SURGE', tension: 0.82, stamina: 0.38, distanceM: 12.2, depthM: 3.2, rodLean: -0.35, weightRatio: 0.96, splash: true };
+    const fightCfg = { speciesId: 'dusk_amberjack', state: 'SURGE', breaching: true, tension: 0.82, stamina: 0.38, distanceM: 12.2, depthM: 3.2, rodLean: -0.35, weightRatio: 0.96, splash: true };
     api.setFightPhase(fightCfg);
     for (let i = 0; i < 6; i++) api.stepFrame(1 / 60);
     api.setFightPhase(fightCfg);

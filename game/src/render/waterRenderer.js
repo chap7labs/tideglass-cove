@@ -102,25 +102,29 @@ export class WaterRenderer {
     ctx.strokeStyle = 'rgba(220,246,255,0.68)'; ctx.lineWidth = 1.2;
     for (const b of this.bubbles) { ctx.globalAlpha = Math.max(0, 1 - b.life / b.maxLife); ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke(); }
     for (const p of this.splashes) { ctx.globalAlpha = Math.max(0, 1 - p.life / p.maxLife); fillDisc(ctx, p.x, p.y, p.r, 'rgba(235,249,255,0.88)'); }
-    if (fishFight?.active && fishFight.state === 'SURGE' && hookedPos) {
-      const sx = Math.max(245, hookedPos.x * 0.94 + 225 * 0.06), sy = HORIZON_Y;
-      const halo = ctx.createRadialGradient(sx, sy - 6, 4, sx, sy - 6, 56);
-      halo.addColorStop(0, 'rgba(245,252,255,0.45)'); halo.addColorStop(1, 'rgba(245,252,255,0)');
-      fillDisc(ctx, sx, sy - 6, 56, halo);
-      ctx.strokeStyle = 'rgba(248,253,255,0.88)'; ctx.lineWidth = 2.4;
-      for (const [rx, ry] of [[44, 8], [28, 5], [14, 2.5]]) { ctx.beginPath(); ctx.ellipse(sx, sy + 2, rx, ry, 0, Math.PI, Math.PI * 2); ctx.stroke(); }
-      for (let i = -7; i <= 7; i++) {
-        const a = -Math.PI * 0.5 + i * 0.16, len = 18 + (7 - Math.abs(i)) * 4.2 + Math.sin(time * 24 + i) * 3.5;
+    if (fishFight?.active && (fishFight.state === 'SURGE' || fishFight.breaching) && hookedPos) {
+      const isBr = Boolean(fishFight.breaching), sx = hookedPos.breachX ?? Math.max(245, hookedPos.x * 0.94 + 225 * 0.06), sy = HORIZON_Y;
+      const haloR = isBr ? 72 : 56, halo = ctx.createRadialGradient(sx, sy - 8, 4, sx, sy - 8, haloR);
+      halo.addColorStop(0, isBr ? 'rgba(255,255,255,0.62)' : 'rgba(245,252,255,0.45)'); halo.addColorStop(1, 'rgba(245,252,255,0)');
+      fillDisc(ctx, sx, sy - 8, haloR, halo);
+      ctx.strokeStyle = 'rgba(248,253,255,0.92)'; ctx.lineWidth = isBr ? 2.8 : 2.4;
+      for (const [rx, ry] of (isBr ? [[58, 10], [38, 6.5], [20, 3.5]] : [[44, 8], [28, 5], [14, 2.5]])) {
+        ctx.beginPath(); ctx.ellipse(sx, sy + 2, rx, ry, 0, Math.PI, Math.PI * 2); ctx.stroke();
+      }
+      const rayMax = isBr ? 9 : 7;
+      for (let i = -rayMax; i <= rayMax; i++) {
+        const a = -Math.PI * 0.5 + i * (isBr ? 0.14 : 0.16), len = (isBr ? 26 : 18) + (rayMax - Math.abs(i)) * (isBr ? 5.2 : 4.2) + Math.sin(time * 24 + i) * 3.5;
         const dx = sx + Math.cos(a) * len * 1.25, dy = sy + Math.sin(a) * len;
-        ctx.strokeStyle = 'rgba(238,250,255,0.84)'; ctx.lineWidth = 1.7;
-        ctx.beginPath(); ctx.moveTo(sx + i * 2.5, sy); ctx.lineTo(dx, dy); ctx.stroke();
-        fillDisc(ctx, dx, dy, 2.4, '#ffffff');
-        if (i % 2 === 0) fillDisc(ctx, dx + Math.cos(a) * 9, dy + Math.sin(a) * 9 - 2, 1.8, 'rgba(232,248,255,0.92)');
+        ctx.strokeStyle = 'rgba(242,252,255,0.88)'; ctx.lineWidth = isBr ? 2.1 : 1.7;
+        ctx.beginPath(); ctx.moveTo(sx + i * 2.8, sy); ctx.lineTo(dx, dy); ctx.stroke();
+        fillDisc(ctx, dx, dy, isBr ? 3.1 : 2.4, '#ffffff');
+        if (i % 2 === 0) fillDisc(ctx, dx + Math.cos(a) * 12, dy + Math.sin(a) * 12 - 3, isBr ? 2.4 : 1.8, 'rgba(235,250,255,0.94)');
+        if (isBr && i % 3 === 0) fillDisc(ctx, dx + Math.cos(a) * 24, dy + Math.sin(a) * 22 - 6, 1.9, '#ffffff');
       }
       ctx.strokeStyle = 'rgba(220,246,255,0.78)'; ctx.lineWidth = 1.4;
       for (let i = 0; i < 14; i++) {
-        const bx = hookedPos.x - 28 - i * 12, by = hookedPos.y - i * 1.4 + Math.sin(time * 16 + i * 1.2) * 5;
-        ctx.globalAlpha = Math.max(0.12, 0.9 - i * 0.055); ctx.beginPath(); ctx.arc(bx, by, Math.max(1.2, 4.4 - i * 0.22), 0, Math.PI * 2); ctx.stroke();
+        const bx = (isBr ? sx - 12 : hookedPos.x - 28) - i * 10, by = (isBr ? sy + 24 + i * 2.4 : hookedPos.y - i * 1.4) + Math.sin(time * 16 + i * 1.2) * 4;
+        ctx.globalAlpha = Math.max(0.14, 0.9 - i * 0.055); ctx.beginPath(); ctx.arc(bx, by, Math.max(1.2, 4.4 - i * 0.22), 0, Math.PI * 2); ctx.stroke();
       }
     }
     ctx.restore();
@@ -130,11 +134,10 @@ export class WaterRenderer {
     if (isBite) {
       const lx = castPhysics.xNorm * STAGE_W, ly = depthToY(castPhysics.depthM, spot.maxDepth);
       if (this.biteRings.length === 0) this.triggerBitePulse(lx, ly);
-      const pulse = (time * 1.35) % 1;
       for (let i = 0; i < 3; i++) {
-        const t = (pulse + i * 0.33) % 1, rad = 16 + t * 58;
-        ctx.save(); ctx.globalAlpha = Math.max(0.15, (1 - t) * 0.92);
-        ctx.strokeStyle = i % 2 === 0 ? '#ffcf5c' : '#5ef7e4'; ctx.lineWidth = 3.2 - i * 0.4;
+        const rad = 22 + i * 24 + Math.sin(time * 4.5 + i) * 2.5, col = i % 2 === 0 ? '#ffcf5c' : '#5ef7e4';
+        ctx.save(); ctx.globalAlpha = 0.94 - i * 0.14; ctx.shadowColor = col; ctx.shadowBlur = 10;
+        ctx.strokeStyle = col; ctx.lineWidth = 3.8 - i * 0.45;
         ctx.beginPath(); ctx.arc(lx, ly, rad, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       }
       if (castPhysics.hookedCandidate?.species) {
@@ -142,12 +145,12 @@ export class WaterRenderer {
         drawFish(ctx, sp, { x: lx + L * 0.56, y: ly + 10, lengthPx: L, dir: -1, angle: -0.18, phase: time * 11, flexAmp: 0.2, highlight: true, isNight: tide?.isNight, biteLure: true });
       }
       ctx.save();
-      const ty = Math.max(HORIZON_Y + 38, ly - 58);
-      const fg = ctx.createRadialGradient(lx, ty - 6, 4, lx, ty - 6, 110);
-      fg.addColorStop(0, 'rgba(255,212,92,0.28)'); fg.addColorStop(0.5, 'rgba(94,247,228,0.14)'); fg.addColorStop(1, 'rgba(0,0,0,0)');
-      fillDisc(ctx, lx, ty - 6, 110, fg);
-      ctx.translate(lx, ty); const p = 1 + Math.sin(time * 16) * 0.06; ctx.scale(p, p);
-      strokeFillText(ctx, 'BITE! — STRIKE', 0, 0, '900 28px system-ui, sans-serif', '#ffe173', 'center', 6);
+      const ty = Math.max(HORIZON_Y + 42, ly - 88);
+      const fg = ctx.createRadialGradient(lx, ty - 6, 6, lx, ty - 6, 130);
+      fg.addColorStop(0, 'rgba(255,212,92,0.34)'); fg.addColorStop(0.5, 'rgba(94,247,228,0.18)'); fg.addColorStop(1, 'rgba(0,0,0,0)');
+      fillDisc(ctx, lx, ty - 6, 130, fg);
+      ctx.translate(lx, ty); const p = 1 + Math.sin(time * 16) * 0.04; ctx.scale(p, p);
+      strokeFillText(ctx, 'BITE! — STRIKE', 0, 0, '900 34px system-ui, sans-serif', '#ffe173', 'center', 7);
       ctx.restore();
     } else {
       for (const r of this.biteRings) {
@@ -172,6 +175,10 @@ export class WaterRenderer {
     if (showLureDepth) {
       const parts = (lureData?.name || '').trim().toUpperCase().split(/\s+/);
       const shortLure = parts.length > 2 ? `${parts[0]} ${parts[parts.length - 1]}` : parts.join(' ');
+      if (['waiting', 'bite'].includes(castPhysics.phase) && curD >= 10) {
+        const tag = `${curD >= 15 ? 'DEEP JIG' : 'REEF JIG'} · ${formatDepthBadge(curD, classifyDepthStrata(curD))}`;
+        strokeFillText(ctx, tag, castPhysics.xNorm * STAGE_W + 18, HORIZON_Y + 74, '800 14px system-ui, sans-serif', '#78ffe4', 'left', 4);
+      }
       ctx.strokeStyle = '#ffcf6e'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(STAGE_W - 24, curY); ctx.lineTo(STAGE_W - 14, curY); ctx.stroke();
       strokeFillText(ctx, `${formatDepthBadge(curD, classifyDepthStrata(curD))} · ${shortLure} · ${rodData?.lineTestLb ?? 6}lb`, STAGE_W - 28, curY, '700 11.5px system-ui, sans-serif', '#ffe294', 'right', 3);

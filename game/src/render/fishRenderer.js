@@ -16,14 +16,14 @@ export function drawFish(ctx, species, opts = {}) {
   const {
     x = 0, y = 0, lengthPx = 68, dir = 1, angle = 0, phase = 0, flexAmp = 0.14,
     alpha = 1, highlight = false, isNight = false, verticalHang = false,
-    isHooked = false, surgeIntensity = 0, biteLure = false, hanging = false,
+    isHooked = false, surgeIntensity = 0, biteLure = false, hanging = false, arch = 0,
   } = opts;
   const vis = species?.visual ?? {}, shape = vis.shape || 'fusiform', jaw = vis.jaw || 'normal', pattern = vis.pattern || 'stripes';
   const bodyColor = vis.bodyColor || '#5c8299', bellyColor = vis.bellyColor || '#dce7ed', accentColor = vis.accentColor || '#a6d2e8';
   const hasGlow = Boolean(vis.glow), surge = isHooked ? Math.max(0.35, surgeIntensity || 0.75) : surgeIntensity;
   const L = Math.max(24, lengthPx) * (isHooked ? 1.25 : 1);
-  const wag = Math.sin(phase) * L * (flexAmp + surge * 0.12) * (verticalHang ? 0.22 : 1);
-  const ty = wag * (isHooked ? 0.85 : 0.58);
+  const wag = (arch ? Math.sin(phase) * 0.45 + 0.65 * arch : Math.sin(phase)) * L * (flexAmp + surge * 0.12) * (verticalHang ? 0.22 : 1);
+  const ty = wag * (isHooked ? 0.92 : 0.58);
 
   ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y);
   if (verticalHang) { ctx.rotate(Math.PI / 2); ctx.translate(L * 0.45, 0); } else { ctx.rotate(angle); if (dir < 0) ctx.scale(-1, 1); }
@@ -112,9 +112,10 @@ export function drawFish(ctx, species, opts = {}) {
     ctx.quadraticCurveTo(0, -bodyH * 0.92, tailX + L * 0.04, -bodyH * 0.22 + ty * 0.25); ctx.lineTo(tailX + L * 0.04, bodyH * 0.22 + ty * 0.25);
     ctx.quadraticCurveTo(0, bodyH * 0.86, L * 0.34, bodyH * 0.36); ctx.lineTo(snoutX + L * 0.12, bodyH * 0.06);
   } else {
-    ctx.moveTo(snoutX, jaw === 'underslung' ? bodyH * 0.1 : -bodyH * 0.04); ctx.quadraticCurveTo(L * 0.22, -bodyH * 0.96, -L * 0.08, -bodyH * 0.82);
-    ctx.quadraticCurveTo(-L * 0.34, -bodyH * 0.55, tailX + L * 0.03, -bodyH * 0.22 + ty * 0.25); ctx.lineTo(tailX + L * 0.03, bodyH * 0.22 + ty * 0.25);
-    ctx.quadraticCurveTo(-L * 0.34, bodyH * 0.55, -L * 0.08, bodyH * 0.82); ctx.quadraticCurveTo(L * 0.24, bodyH * 0.94, snoutX, jaw === 'underslung' ? bodyH * 0.2 : 0.12 * bodyH);
+    const aLift = arch ? -bodyH * 0.16 * arch : 0;
+    ctx.moveTo(snoutX, jaw === 'underslung' ? bodyH * 0.1 : -bodyH * 0.04); ctx.quadraticCurveTo(L * 0.22, -bodyH * 0.98 + aLift, -L * 0.08, -bodyH * 0.82 + aLift * 0.7);
+    ctx.quadraticCurveTo(-L * 0.34, -bodyH * 0.55 + ty * 0.22, tailX + L * 0.03, -bodyH * 0.22 + ty * 0.36); ctx.lineTo(tailX + L * 0.03, bodyH * 0.22 + ty * 0.36);
+    ctx.quadraticCurveTo(-L * 0.34, bodyH * 0.55 + ty * 0.22, -L * 0.08, bodyH * 0.82 + aLift * 0.45); ctx.quadraticCurveTo(L * 0.24, bodyH * 0.94 + aLift * 0.3, snoutX, jaw === 'underslung' ? bodyH * 0.2 : 0.12 * bodyH);
   }
   ctx.closePath(); ctx.fill();
 

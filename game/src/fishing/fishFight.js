@@ -6,7 +6,7 @@ export class FishFight {
     this.species = null; this.candidate = null; this.rodData = null; this.lureData = null;
     this.tension = 0.25; this.distanceM = 18; this.maxDistanceM = 24; this.depthM = 4;
     this.fishStamina = 50; this.maxStamina = 50; this.rodBend = 0.25; this.rodLean = 0; // -1..+1
-    this.breachSide = 1; this.breachCountered = false; this.phaseTimer = 2.0; this.elapsed = 0; this.events = [];
+    this.breachSide = 1; this.breachCountered = false; this.breaching = false; this.phaseTimer = 2.0; this.elapsed = 0; this.events = [];
   }
 
   start({ candidate, species, distanceM, depthM, rodData, lureData, rng }) {
@@ -14,7 +14,7 @@ export class FishFight {
     this.distanceM = Math.max(8, distanceM || 18); this.maxDistanceM = this.distanceM; this.depthM = Math.max(1.0, depthM || 4);
     this.maxStamina = species.stamina ?? 45; this.fishStamina = this.maxStamina;
     this.tension = 0.34; this.rodBend = 0.35; this.rodLean = 0;
-    this.breachSide = (rng && rng() < 0.5) ? -1 : 1; this.breachCountered = false;
+    this.breachSide = (rng && rng() < 0.5) ? -1 : 1; this.breachCountered = false; this.breaching = false;
     this.state = 'SURGE'; this.phaseTimer = 1.4 + (species.surgePower ?? 0.5) * 1.1; this.elapsed = 0;
     this.events = [{ type: 'fight_start', speciesId: species.id }];
   }

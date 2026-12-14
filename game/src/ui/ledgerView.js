@@ -32,7 +32,7 @@ export class LedgerView {
       <div class="ledger-title-wrap"><h2>DOCK LEDGER &amp; TACKLE SHOP</h2><div class="ledger-subtitle">Tideglass Cove Harbormaster Log · Day ${ds.day}</div></div>
       <div class="ledger-metrics"><div class="metric-chip">DAY WORTH: <strong>$${ds.totalDayWorth}</strong></div><div class="metric-chip"><strong>${ds.creel.length}</strong> CATCHES · <strong>${ds.totalDayWeightKg.toFixed(1)} kg</strong></div><div class="metric-chip">BANKROLL: <strong>$${ds.bankroll}</strong></div></div>
       <div class="ledger-header-btns"><button type="button" class="timber-btn" id="btn-end-day">End Day &amp; Bank</button><button type="button" class="timber-btn secondary" id="btn-close-ledger">Close [ESC]</button></div>
-    </div><div class="ledger-body">
+    </div><div class="ledger-scope-banner">6 WATERS · 4 TIDES · 48 SPECIES · 24 RODS · 24 LURES · 24 ORDERS</div><div class="ledger-body">
       <div class="parchment-col ledger-left">
         <div class="panel-box orders-panel"><div class="panel-head"><h3>ACTIVE DOCK ORDERS</h3><span class="panel-badge">${ds.completedOrderIds.size}/24 COMPLETED</span></div>
           <div class="orders-list">${orders.slice(0, 2).map((o) => { const p = ds.getOrderProgress(o.id); return `<div class="order-row"><span class="order-label">${o.label}</span><span class="order-meta"><span class="order-prog">${p.current}/${p.required}</span><span class="order-bonus">+$${o.bonusPayout}</span></span></div>`; }).join('') || '<div class="order-row"><span class="order-label">All 24 Harbor Orders Fulfilled!</span></div>'}</div>

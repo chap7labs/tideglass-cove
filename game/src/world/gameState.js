@@ -13,7 +13,7 @@ import { DayState } from '../economy/dayLedger.js';
 import { DockShop } from '../economy/dockShop.js';
 import { SoundEngine } from '../audio/soundEngine.js';
 import { InputController } from '../input/controls.js';
-import { BackdropCache, depthToY, STAGE_H, STAGE_W } from '../render/backdropCache.js';
+import { BackdropCache, depthToY, HORIZON_Y, STAGE_H, STAGE_W } from '../render/backdropCache.js';
 import { WaterRenderer } from '../render/waterRenderer.js';
 import { drawFish } from '../render/fishRenderer.js';
 import { RodLineRenderer } from '../render/rodLineRenderer.js';
@@ -153,14 +153,24 @@ export function createGameController({ canvas, stage, ledgerEl } = {}) {
     let hookedPos = null;
     if (fishFight.active && fishFight.species) {
       const fx = 220 + Math.max(0.06, Math.min(1, fishFight.distanceM / Math.max(12, fishFight.maxDistanceM))) * 880;
-      const fy = fishFight.state === 'BREACH' ? 236 - Math.abs(Math.sin(simTime * 5)) * 42 : depthToY(fishFight.depthM, spot.maxDepth);
-      hookedPos = { x: fx, y: fy };
-      const wr = fishFight.candidate?.weightRatio ?? 0.7, isSurge = fishFight.state === 'SURGE';
+      const isBr = Boolean(fishFight.breaching), wr = fishFight.candidate?.weightRatio ?? 0.7, isSurge = fishFight.state === 'SURGE';
+      const fy = isBr ? HORIZON_Y + 4 : fishFight.state === 'BREACH' ? 236 - Math.abs(Math.sin(simTime * 5)) * 42 : depthToY(fishFight.depthM, spot.maxDepth);
+      const lengthPx = Math.min(172, Math.max(68, (fishFight.species.minCm + fishFight.species.maxCm) * (isBr ? 0.88 : 0.77) * (0.9 + wr * 0.14)));
+      const angle = isBr ? 0.61 : fishFight.state === 'BREACH' ? -0.45 * fishFight.breachSide : (isSurge ? 0.14 : -0.1);
+      const dir = isBr ? -1 : (isSurge ? 1 : -1);
+      const L = Math.max(24, lengthPx) * 1.25;
+      const jx = (dir < 0 ? -1 : 1) * L * 0.47, jy = L * 0.032;
+      hookedPos = {
+        x: fx, y: fy,
+        jawX: fx + jx * Math.cos(angle) - jy * Math.sin(angle),
+        jawY: fy + jx * Math.sin(angle) + jy * Math.cos(angle),
+        breachX: isBr ? fx + L * 0.18 : Math.max(245, fx * 0.94 + 225 * 0.06),
+      };
       drawFish(ctx, fishFight.species, {
-        x: fx, y: fy, lengthPx: Math.min(172, Math.max(68, (fishFight.species.minCm + fishFight.species.maxCm) * 0.77 * (0.9 + wr * 0.14))),
-        dir: isSurge ? 1 : -1, angle: fishFight.state === 'BREACH' ? -0.45 * fishFight.breachSide : (isSurge ? 0.14 : -0.1),
-        phase: simTime * (isSurge ? 14 : 7), flexAmp: isSurge ? 0.24 : 0.14,
-        highlight: true, isNight: tide.isNight, isHooked: true, surgeIntensity: isSurge ? Math.max(0.75, fishFight.tension) : 0.25,
+        x: fx, y: fy, lengthPx, dir, angle,
+        phase: isBr ? 1.45 : simTime * (isSurge ? 14 : 7), flexAmp: isSurge || isBr ? 0.25 : 0.14,
+        highlight: true, isNight: tide.isNight, isHooked: true, surgeIntensity: isSurge || isBr ? Math.max(0.8, fishFight.tension) : 0.25,
+        arch: isBr ? 1 : 0,
       });
     }
 
@@ -224,13 +234,14 @@ export function createGameController({ canvas, stage, ledgerEl } = {}) {
       const sp = getSpeciesById(o.speciesId || 'silver_sturgeon');
       if (!fishFight.active || o.speciesId) fishFight.start({ candidate: { uid: 'fight_cand', species: sp, weightRatio: o.weightRatio ?? 0.78 }, species: sp, distanceM: o.distanceM ?? 14, depthM: o.depthM ?? 8, rodData: dockShop.equippedRod, lureData: dockShop.equippedLure, rng: ecosystem.rng });
       else if (o.weightRatio !== undefined && fishFight.candidate) fishFight.candidate.weightRatio = o.weightRatio;
-      for (const k of ['state', 'tension', 'distanceM', 'depthM', 'rodLean', 'breachSide']) if (o[k] !== undefined) fishFight[k] = o[k];
+      fishFight.breaching = false;
+      for (const k of ['state', 'tension', 'distanceM', 'depthM', 'rodLean', 'breachSide', 'breaching']) if (o[k] !== undefined) fishFight[k] = o[k];
       if (typeof o.stamina === 'number') fishFight.fishStamina = o.stamina <= 1 ? fishFight.maxStamina * o.stamina : o.stamina;
       fishFight.rodBend = Math.min(1, Math.max(0.18, fishFight.tension * 1.05));
       if (o.splash) {
         const fx = 220 + Math.max(0.06, Math.min(1, fishFight.distanceM / Math.max(12, fishFight.maxDistanceM))) * 880;
-        const fy = depthToY(fishFight.depthM, getSpotById(spotId).maxDepth);
-        waterRenderer.spawnSplash(Math.max(245, fx * 0.94 + 225 * 0.06), 1.6);
+        const fy = fishFight.breaching ? HORIZON_Y + 4 : depthToY(fishFight.depthM, getSpotById(spotId).maxDepth);
+        waterRenderer.spawnSplash(fishFight.breaching ? fx + 28 : Math.max(245, fx * 0.94 + 225 * 0.06), fishFight.breaching ? 1.85 : 1.6);
         waterRenderer.spawnBubbles(fx - 28, fy, 14);
       }
       renderFrame(); return api.getState();
