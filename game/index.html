@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tideglass Cove</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="viewport">
+    <main id="stage" aria-label="Tideglass Cove Fishing Stage">
+      <canvas id="tideglass-canvas" width="1280" height="720"></canvas>
+      <footer id="dock-rail" aria-label="Dock Controls and Gear Bar">
+        <div class="rail-group" id="rail-spots"></div>
+        <div class="rail-sep"></div>
+        <button type="button" class="rail-pill" id="btn-tide"><span class="pill-key">T</span><span id="rail-tide-label">DUSK</span></button>
+        <div class="rail-sep"></div>
+        <div class="rail-gear" id="rail-gear-summary">Cedar Pier Cane · 6lb Hemp Mono · Cork Pier Popper</div>
+        <div class="rail-actions">
+          <span class="rail-hint" id="rail-hint">[SPACE/HOLD] Cast &amp; Reel · [A/D] Lean</span>
+          <button type="button" class="rail-pill rail-accent" id="btn-ledger"><span class="pill-key">L</span><span>LEDGER &amp; SHOP</span></button>
+          <button type="button" class="rail-pill" id="btn-mute"><span class="pill-key">M</span><span id="rail-mute-label">SOUND</span></button>
+        </div>
+      </footer>
+      <section id="ledger-overlay" class="hidden" aria-hidden="true"></section>
+    </main>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
