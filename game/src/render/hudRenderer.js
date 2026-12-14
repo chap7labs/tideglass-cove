@@ -9,23 +9,25 @@ export class HudRenderer {
   update(dt) { if (this.toastTimer > 0 && (this.toastTimer = Math.max(0, this.toastTimer - dt)) === 0) this.toastText = ''; }
 
   renderSkyHud(ctx, { spot, tide, dayState, castPhysics, fishFight, scaleOpen, ledgerOpen }) {
-    ctx.save(); ctx.textBaseline = 'top'; ctx.shadowColor = 'rgba(4,10,18,0.85)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 1;
-    ctx.textAlign = 'left'; ctx.font = '800 18px Georgia, serif'; ctx.fillStyle = '#fbf2de';
-    ctx.fillText(`${spot.name.toUpperCase()}  ·  ${tide.name.toUpperCase()}`, 26, 20);
-    ctx.font = '600 12px system-ui, sans-serif'; ctx.fillStyle = 'rgba(235,224,202,0.86)';
-    ctx.fillText(`MAX ${spot.maxDepth}m  ·  CURRENT ${spot.currentMultiplier.toFixed(2)}x  ·  BITE ${Math.round(tide.biteMultiplier * 100)}%`, 26, 44);
+    const bitePct = Math.min(95, Math.round(52 + (tide.biteMultiplier ?? 1) * 29));
+    ctx.save(); ctx.textBaseline = 'top'; ctx.shadowColor = 'rgba(4,10,18,0.88)'; ctx.shadowBlur = 7; ctx.shadowOffsetY = 1;
+    ctx.textAlign = 'left'; ctx.font = '800 17.5px Georgia, serif'; ctx.fillStyle = '#fbf2de';
+    ctx.fillText(`${spot.name.toUpperCase()}  ·  ${tide.name.toUpperCase()}`, 24, 18);
+    ctx.font = '600 11.5px system-ui, sans-serif'; ctx.fillStyle = 'rgba(235,224,202,0.84)';
+    ctx.fillText(`MAX ${spot.maxDepth}m  ·  CURRENT ${spot.currentMultiplier.toFixed(2)}x  ·  BITE ${bitePct}%`, 24, 41);
 
-    ctx.textAlign = 'right'; ctx.font = '800 18px system-ui, sans-serif'; ctx.fillStyle = '#ffe59c';
-    ctx.fillText(`CREEL ${dayState.creel.length}  ·  $${dayState.totalDayWorth}`, STAGE_W - 26, 20);
-    ctx.font = '600 12px system-ui, sans-serif'; ctx.fillStyle = 'rgba(235,224,202,0.86)';
-    ctx.fillText(`DAY ${dayState.day}  ·  BANK $${dayState.bankroll}  ·  SPECIES ${dayState.discoveredIds.size}/48`, STAGE_W - 26, 44);
+    ctx.textAlign = 'right'; ctx.font = '800 17.5px system-ui, sans-serif'; ctx.fillStyle = '#ffe59c';
+    ctx.fillText(`CREEL ${dayState.creel.length}  ·  $${dayState.totalDayWorth}`, STAGE_W - 24, 18);
+    ctx.font = '600 11.5px system-ui, sans-serif'; ctx.fillStyle = 'rgba(235,224,202,0.84)';
+    ctx.fillText(`DAY ${dayState.day}  ·  BANK $${dayState.bankroll}  ·  SPECIES ${dayState.discoveredIds.size}/48`, STAGE_W - 24, 41);
 
     ctx.textAlign = 'center';
-    if (this.toastText) { ctx.font = '800 16px system-ui, sans-serif'; ctx.fillStyle = '#ffdf85'; ctx.fillText(this.toastText, STAGE_W * 0.5, 24); }
-    else if (!scaleOpen && !ledgerOpen && !fishFight?.active) {
-      const prompt = castPhysics?.phase === 'idle' ? 'HOLD [SPACE] OR CLICK TO CAST  ·  [L] LEDGER & SHOP'
-        : ['sinking', 'waiting'].includes(castPhysics?.phase) ? 'HOLD [SPACE] OR CLICK TO REEL SLOWLY  ·  WAIT FOR BITE!' : '';
-      if (prompt) { ctx.font = '700 13.5px system-ui, sans-serif'; ctx.fillStyle = 'rgba(246,238,220,0.88)'; ctx.fillText(prompt, STAGE_W * 0.5, 24); }
+    if (this.toastText) {
+      ctx.font = '800 15.5px system-ui, sans-serif'; ctx.fillStyle = '#ffdf85'; ctx.fillText(this.toastText, STAGE_W * 0.5, 22);
+    } else if (!scaleOpen && !ledgerOpen && !fishFight?.active && castPhysics?.phase !== 'bite') {
+      const prompt = castPhysics?.phase === 'idle' ? 'HOLD [SPACE] OR CLICK TO CAST  ·  [L] LEDGER'
+        : ['sinking', 'waiting'].includes(castPhysics?.phase) ? 'HOLD [SPACE] TO REEL SLOWLY  ·  WAIT FOR BITE' : '';
+      if (prompt) { ctx.font = '700 12.5px system-ui, sans-serif'; ctx.fillStyle = 'rgba(246,238,220,0.84)'; ctx.fillText(prompt, STAGE_W * 0.5, 22); }
     }
     ctx.restore();
   }

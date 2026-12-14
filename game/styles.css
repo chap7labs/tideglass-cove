@@ -2,7 +2,7 @@
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #060c13; color: #f4ebd8; font-family: system-ui, -apple-system, sans-serif; user-select: none; }
 #viewport { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 #stage { position: relative; width: 1280px; height: 720px; flex: 0 0 auto; overflow: hidden; background: #0b1622; box-shadow: 0 24px 64px rgba(0,0,0,0.72); transform-origin: center center; }
-#tideglass-canvas { display: block; width: 1280px; height: 720px; cursor: crosshair; }
+#tideglass-canvas { display: block; width: 1280px; height: 720px; cursor: crosshair; font-variant-numeric: tabular-nums; }
 
 #dock-rail {
   position: absolute; left: 0; right: 0; bottom: 0; height: 46px; padding: 0 14px; display: flex; align-items: center; gap: 8px; z-index: 4; font-size: 12px;
